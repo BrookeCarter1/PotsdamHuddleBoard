@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huddle Board – Potsdam Primary Care</title>
+<style>
+:root{--navy:#112e51;--blue:#205493;--bg:#f3f5f8;--card:#fff;--line:#dfe3ea;--txt:#1b1b1b;--mute:#5b616b;
+--good:#2e8540;--goodbg:#e3f4e7;--mid:#b38600;--midbg:#fff4cc;--bad:#cd2026;--badbg:#fbe1e2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
+header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+header h1{margin:0;font-size:22px}
+header .sub{opacity:.8;font-size:13px}
+nav{background:var(--blue);display:flex;flex-wrap:wrap;padding:0 16px;position:sticky;top:0;z-index:5}
+nav button{background:none;border:0;color:#dbe6f5;padding:12px 18px;font-size:15px;cursor:pointer;border-bottom:4px solid transparent}
+nav button.on{color:#fff;border-bottom-color:#fdb81e;font-weight:600}
+nav button:hover{color:#fff}
+main{max-width:1400px;margin:0 auto;padding:20px}
+section{display:none}section.on{display:block}
+h2{margin:0 0 4px;color:var(--navy)}
+.note{color:var(--mute);font-size:13px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;border-top:4px solid var(--blue)}
+.kpi .l{font-size:12px;color:var(--mute);min-height:32px}
+.kpi .v{font-size:28px;font-weight:700;color:var(--navy);margin-top:4px}
+.kpi .s{font-size:12px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:20px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:#eef2f7;color:var(--navy);font-size:13px;position:sticky;top:0}
+td.cat{background:#eef2f7;font-weight:600;color:var(--navy);text-align:left}
+.up{color:var(--good)}.down{color:var(--bad)}.flat{color:var(--mute)}
+.g{background:var(--goodbg);color:var(--good);font-weight:600}
+.y{background:var(--midbg);color:var(--mid);font-weight:600}
+.r{background:var(--badbg);color:var(--bad);font-weight:600}
+.ref td{color:var(--mute);font-style:italic}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;font-size:13px}
+.legend span{padding:3px 10px;border-radius:4px}
+.bar{display:grid;grid-template-columns:230px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{position:relative;height:22px;background:#eef2f7;border-radius:4px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--blue)}
+.mark{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fdb81e}
+.key{font-size:13px;color:var(--mute);margin-bottom:10px}
+input,select,textarea{font:inherit;padding:6px 8px;border:1px solid #bbb;border-radius:4px}
+form.add{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+form.add input[type=text]{flex:1;min-width:140px}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:4px;padding:7px 14px;cursor:pointer;font:inherit}
+.btn.sec{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.x{background:none;border:0;color:var(--bad);cursor:pointer;font-size:16px}
+.pill{padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600}
+td.l{text-align:left;white-space:normal}
+@media(max-width:700px){.bar{grid-template-columns:1fr}}
+@media print{nav,form.add,.x,.noprint{display:none}section{display:block!important;page-break-after:always}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Primary Care Huddle Board</h1><div class="sub">(1.1) (528GL) Potsdam, NY</div></div>
+  <div class="sub" id="asof"></div>
+</header>
+<nav id="nav"></nav>
+<main>
+<section id="access"></section>
+<section id="compass"></section>
+<section id="shep"></section>
+<section id="eqm"></section>
+<section id="projects"></section>
+<section id="recognition"></section>
+</main>
+
+<script>
+/* ===== DATA (generated from HuddleBoard.xlsx – edit or regenerate as needed) ===== */
+const DATA = {
+ "access": {
+  "columns": [
+   "Facility District",
+   "Completed - All - Appointments",
+   "Completed - New - Appointments",
+   "Completed - New - RD - % Appts 0-20 Days",
+   "Completed - New - RD - % Appts GT 20 Days",
+   "Completed - New - RD - % Appts 0-28 Days",
+   "Completed - New - RD - % Appts GT 28 Days",
+   "Completed - New - RD - Average Wait Time",
+   "Completed - Est - Appointments",
+   "Completed - Est - PID - % Appts 0-20 Days",
+   "Completed - Est - PID - % Appts 0-28 Days",
+   "Completed - Est - PID - Average Wait Time"
+  ],
+  "types": [
+   null,
+   "int",
+   "int",
+   "pct",
+   "pct",
+   "pct",
+   "pct",
+   "d1",
+   "int",
+   "pct",
+   "pct",
+   "d1"
+  ],
+  "blocks": [
+   {
+    "title": "Primary Care Access",
+    "month": "December 2026",
+    "row": [
+     "(1.1) (528GL) Potsdam, NY",
+     273,
+     11,
+     0.6363636363636364,
+     0.36363636363636365,
+     0.8181818181818182,
+     0.18181818181818182,
+     23.727272727272727,
+     262,
+     0.9847328244274809,
+     0.9847328244274809,
+     1.4465648854961832
+    ]
+   },
+   {
+    "title": "Nutrition Access",
+    "month": "December 2026",
+    "row": [
+     "(1.1) (528GL) Potsdam, NY",
+     46,
+     14,
+     0.6428571428571429,
+     0.35714285714285715,
+     0.7142857142857143,
+     0.2857142857142857,
+     33.92857142857143,
+     32,
+     0.75,
+     0.8125,
+     29.0625
+    ]
+   }
+  ],
+  "month": "December 2026"
+ },
+ "compass": {
+  "months": [
+   "OCT-FY27",
+   "NOV-FY27"
+  ],
+  "rows": [
+   {
+    "cat": "Panel Management",
+    "m": "Team Assignments",
+    "v": [
+     2095,
+     2099
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Team Uniques",
+    "v": [
+     2095,
+     2099
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Pending Assignments",
+    "v": [
+     52,
+     54
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Number of MultiPACT Assignments",
+    "v": [
+     4,
+     3
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Percent of Team Assignments that are Women",
+    "v": [
+     0.0692124105011933,
+     0.0681276798475464
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Percent of Women Assigned to Womens Health PACT or WH PRIMARY CARE PROVIDER - WH1",
+    "v": [
+     0.841379310344828,
+     0.832167832167832
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Calculated Modeled Team Capacity",
+    "v": [
+     1833,
+     1957
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Team Capacity",
+    "v": [
+     1833,
+     1957
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Team PCP Capacity Total",
+    "v": [
+     1833,
+     1957
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Team AP Only Capacity",
+    "v": [
+     0,
+     0
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Team PCP FTE Total",
+    "v": [
+     2.15,
+     2.15
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "Team AP FTE Total",
+    "v": [
+     0,
+     0
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "Panel Fullness",
+    "v": [
+     1.14293507910529,
+     1.0725600408789
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Percent Panel Fullness Team Capacity - PACT24",
+    "v": [
+     1.14293507910529,
+     1.0725600408789
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Capacity Left",
+    "v": [
+     -262,
+     -142
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Modeled Capacity PC Staffing Ratio",
+    "v": [
+     2.57674418604651,
+     2.73023255813954
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "Core Teamlet PC Staffing Ratio",
+    "v": [
+     2.49767441860465,
+     2.65116279069767
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "Core Plus Teamlet PC Staffing Ratio",
+    "v": [
+     2.66046511627907,
+     2.81395348837209
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "PACT Staffing Ratio - PACT20",
+    "v": [
+     null,
+     null
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "Percent of Teams with Staffing Ratio >= 3",
+    "v": [
+     0.333333333333333,
+     0.333333333333333
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Percent of Teams with Core Teamlet Staffing Ratio >= 3 - PACT22",
+    "v": [
+     0.333333333333333,
+     0.333333333333333
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Percent of Teams with Core Plus Teamlet Staffing Ratio >= 3 - PACT23",
+    "v": [
+     0.333333333333333,
+     0.333333333333333
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "PCP/AP RVI",
+    "v": [
+     1.40429594272076,
+     1.38970938542163
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "PCP/AP Face-to-Face Revisit Rate",
+    "v": [
+     1.16754176610979,
+     1.12434492615531
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": null,
+    "m": "Team RVI",
+    "v": [
+     1.94844868735084,
+     1.96331586469747
+    ],
+    "t": "d2"
+   },
+   {
+    "cat": "Non-Traditional Care",
+    "m": "Ratio of PC Telephone Encounters to All PC Encounters",
+    "v": [
+     0.0546955624355005,
+     0.0265060240963855
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Ratio of PC VVC Encounters to All PC Encounters",
+    "v": [
+     0.3890608875129,
+     0.43855421686747
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Ratio of Non-Traditional Encounters",
+    "v": [
+     0.360381861575179,
+     0.315388280133397
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Inbound Secure Messages",
+    "v": [
+     325,
+     276
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Outbound Secure Messages",
+    "v": [
+     0,
+     0
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Shared Medical Appt PC Visits",
+    "v": [
+     0,
+     0
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Shared Medical Appt PCMHI Visits",
+    "v": [
+     0,
+     0
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Virtual Video Connect Visits",
+    "v": [
+     377,
+     364
+    ],
+    "t": "int"
+   },
+   {
+    "cat": "Access",
+    "m": "Percent of Primary Care Patients Engaged in PC-MHI - PACT21",
+    "v": [
+     0.0443914081145585,
+     0.0433539780848023
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Same Day Appts w/PC Provider Ratio",
+    "v": [
+     0.454545454545455,
+     0.714285714285714
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": "Continuity",
+    "m": "VHA ER/UC Utilization While On Panel",
+    "v": [
+     0.0243980738362761,
+     0.0291479820627803
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Continuity Team Ratio",
+    "v": [
+     0.814607862702055,
+     0.81266022480773
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": "Coordination of Care",
+    "m": "Inpatient Admission Rate",
+    "v": [
+     0.0214797136038186,
+     0.0242972844211529
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Team 2Day Post DC Contact Rate",
+    "v": [
+     0.333333333333333,
+     0
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Team 7Day Post DC Contact Rate",
+    "v": [
+     0.333333333333333,
+     0.166666666666667
+    ],
+    "t": "pct"
+   }
+  ],
+  "highlights": [
+   {
+    "cat": "Panel Management",
+    "m": "Team Assignments",
+    "v": [
+     2095,
+     2099
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Pending Assignments",
+    "v": [
+     52,
+     54
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Panel Fullness",
+    "v": [
+     1.14293507910529,
+     1.0725600408789
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Capacity Left",
+    "v": [
+     -262,
+     -142
+    ],
+    "t": "int"
+   },
+   {
+    "cat": null,
+    "m": "Ratio of Non-Traditional Encounters",
+    "v": [
+     0.360381861575179,
+     0.315388280133397
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Same Day Appts w/PC Provider Ratio",
+    "v": [
+     0.454545454545455,
+     0.714285714285714
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": null,
+    "m": "Continuity Team Ratio",
+    "v": [
+     0.814607862702055,
+     0.81266022480773
+    ],
+    "t": "pct"
+   },
+   {
+    "cat": "Coordination of Care",
+    "m": "Inpatient Admission Rate",
+    "v": [
+     0.0214797136038186,
+     0.0242972844211529
+    ],
+    "t": "pct"
+   }
+  ]
+ },
+ "shep": {
+  "period": "FY26Q4",
+  "rows": [
+   {
+    "domain": "Access",
+    "dist": 51.0614358490216,
+    "local": null
+   },
+   {
+    "domain": "Care Coordination",
+    "dist": 67.36257935197936,
+    "local": 69.92342706624665
+   },
+   {
+    "domain": "Communication",
+    "dist": 81.80277359015936,
+    "local": 92.78040571901163
+   },
+   {
+    "domain": "Information-CareAfterHoursInfo",
+    "dist": 73.93798568148743,
+    "local": 61.86193525090597
+   },
+   {
+    "domain": "Office Staff",
+    "dist": 80.1106647499835,
+    "local": 84.09929742543538
+   },
+   {
+    "domain": "Overall Satisfaction",
+    "dist": 84.67087546782504,
+    "local": 94.53613941471896
+   },
+   {
+    "domain": "Provider Rating",
+    "dist": 75.63732430507365,
+    "local": 90.50621598392435
+   },
+   {
+    "domain": "Self Management Support",
+    "dist": 67.22880849752798,
+    "local": 72.59431176121107
+   },
+   {
+    "domain": "Stress Discuss",
+    "dist": 66.53166346109207,
+    "local": 69.71180233342356
+   }
+  ]
+ },
+ "eqm": {
+  "week": "Week of 12/28/26",
+  "measures": [
+   "DM: A1c gt 9/missing (dmg23h_ec)",
+   "DM: BP LT 140/90 (dmg27h_ec)",
+   "DM: Retinal Exam (dmg31h_ec)",
+   "DM: Ked01_ec: Kidney Health",
+   "HTN: BP 18-85 DM, Non-DM  (Ihd53h)",
+   "Pneumococcal Vaccine (ais01ec)",
+   "Td/Tdap Immunization (ais10td_ec)",
+   "Zoster Immunization (ais20zos_ec)",
+   "Cervical Cancer Screen (ccs01_ec)",
+   "CRC Screening (col01_ec)",
+   "Flu Imm ages 66 + (p28h_ec)",
+   "Flu Imm ages 19-65 (p29h_ec:)",
+   "Non-Rec PSA Screen (psa1_ec)",
+   "statn1_ec: Statin (Population)",
+   "statn7_ec: Statin (DM)",
+   "Breast Cancer Screen (bcs02_ec)"
+  ],
+  "lower": [
+   true,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   true,
+   false,
+   false,
+   false
+  ],
+  "nat": [
+   0.1506996199210756,
+   0.7975114989294597,
+   0.7612575126070983,
+   0.7687714653215914,
+   0.7595602306969341,
+   0.7898987564094117,
+   0.7185742080643452,
+   0.5755160191299925,
+   0.7772542471018171,
+   0.7034710763230231,
+   0.4125765429845094,
+   0.1937283426932728,
+   0.19157752916430099,
+   0.895224786120863,
+   0.7832918865489608,
+   0.7773842238754779
+  ],
+  "wny": [
+   0.14994331065759636,
+   0.7973356009070295,
+   0.7485827664399093,
+   0.7185719074756957,
+   0.7600657354149548,
+   0.8021568095496473,
+   0.7381163598728469,
+   0.6211492032834379,
+   0.8743421052631579,
+   0.692692862598659,
+   0.39900976668475313,
+   0.18147847278635257,
+   0.17,
+   0.9042119565217391,
+   0.7980456026058632,
+   0.8419071518193224
+  ],
+  "reference": [
+   {
+    "name": "National",
+    "v": [
+     0.1506996199210756,
+     0.7975114989294597,
+     0.7612575126070983,
+     0.7687714653215914,
+     0.7595602306969341,
+     0.7898987564094117,
+     0.7185742080643452,
+     0.5755160191299925,
+     0.7772542471018171,
+     0.7034710763230231,
+     0.4125765429845094,
+     0.1937283426932728,
+     0.19157752916430099,
+     0.895224786120863,
+     0.7832918865489608,
+     0.7773842238754779
+    ],
+    "ref": true
+   },
+   {
+    "name": "WNY Average",
+    "v": [
+     0.14994331065759636,
+     0.7973356009070295,
+     0.7485827664399093,
+     0.7185719074756957,
+     0.7600657354149548,
+     0.8021568095496473,
+     0.7381163598728469,
+     0.6211492032834379,
+     0.8743421052631579,
+     0.692692862598659,
+     0.39900976668475313,
+     0.18147847278635257,
+     0.17,
+     0.9042119565217391,
+     0.7980456026058632,
+     0.8419071518193224
+    ],
+    "ref": true
+   },
+   {
+    "name": "Overall Syracuse Average (& CBOCs)",
+    "v": [
+     0.1359543158357127,
+     0.8466944871513288,
+     0.7338018888644849,
+     0.8207417582417582,
+     0.8056580565805658,
+     0.8097107045641577,
+     0.7897298309103388,
+     0.6153846153846154,
+     0.8051948051948052,
+     0.729183563125169,
+     0.47325441539532825,
+     0.21732176908408685,
+     0.17658796142334554,
+     0.9250663129973474,
+     0.8034595884282731,
+     0.8119312436804853
+    ],
+    "ref": true
+   }
+  ],
+  "teams": [
+   {
+    "name": "PO-PACT 1",
+    "v": [
+     0.07547169811320754,
+     0.8364779874213837,
+     0.559748427672956,
+     0.9047619047619048,
+     0.8121212121212121,
+     0.6958762886597938,
+     0.6662983425414365,
+     0.5091383812010444,
+     0.85,
+     0.647450110864745,
+     0.27491408934707906,
+     0.11455108359133127,
+     0.08333333333333333,
+     0.9069767441860465,
+     0.7874015748031497,
+     0.8214285714285714
+    ]
+   },
+   {
+    "name": "PO-PACT 2",
+    "v": [
+     0.12612612612612611,
+     0.8648648648648649,
+     0.5495495495495496,
+     0.83125,
+     0.8483870967741935,
+     0.6728624535315985,
+     0.6825396825396826,
+     0.4932301740812379,
+     0.9591836734693877,
+     0.7004950495049505,
+     0.3048327137546468,
+     0.1580188679245283,
+     0.06962025316455696,
+     0.9259259259259259,
+     0.8020833333333334,
+     0.7692307692307693
+    ]
+   },
+   {
+    "name": "PO-PACT 3",
+    "v": [
+     0.109375,
+     0.8125,
+     0.71875,
+     0.8073394495412844,
+     0.7868020304568528,
+     0.6805555555555556,
+     0.621031746031746,
+     0.4476744186046512,
+     0.7647058823529411,
+     0.6848739495798319,
+     0.2777777777777778,
+     0.13541666666666666,
+     0.20300751879699247,
+     0.9,
+     0.7916666666666666,
+     0.9333333333333333
+    ]
+   }
+  ],
+  "notes": [
+   "* Note that static value of 17.00% used in place of value for WNY/VISN02 for psa1_ec"
+  ]
+ },
+ "projects": {
+  "title": "Potsdam CBOC Projects",
+  "items": [
+   {
+    "name": "Lean Yellow Belt- eQM Tracker ",
+    "lines": [
+     "September 2026-September 2027",
+     "Ongoing"
+    ]
+   }
+  ]
+ },
+ "recognition": {
+  "title": "Potsdam CBOC Recognition",
+  "messages": [
+   "Thank you to EVERYONE for being such a great team!"
+  ]
+ }
+};
+/* ================================================================================ */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct=(v,d=1)=>v==null?"–":(v*100).toFixed(d)+"%";
+const num=(v,d=0)=>v==null?"–":Number(v).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(v,t)=>t==="pct"?pct(v):t==="d1"?num(v,1):t==="d2"?num(v,2):num(v);
+
+const tabs=[["access","Access"],["compass","PACT Compass"],["shep","SHEP"],["eqm","eQM"],["projects","Projects"],["recognition","Recognition"]];
+$("#nav").innerHTML=tabs.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+function show(id){document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===id));history.replaceState(null,"","#"+id);}
+$("#nav").onclick=e=>{if(e.target.dataset.t)show(e.target.dataset.t)};
+
+/* ---- Access ---- */
+(function(){
+  const cols=DATA.access.columns, defs=DATA.access.types;
+  $("#asof").textContent="Data as of "+DATA.access.month;
+  const block=(b)=>{
+    const r=b.row;
+    const kp=(i,l,s)=>`<div class="kpi"><div class="l">${l}</div><div class="v">${fmt(r[i],defs[i])}</div><div class="s">${s||""}</div></div>`;
+    return `<h2>${esc(b.title)}</h2><p class="note">${esc(b.month)} · ${esc(r[0])}</p>
+    <div class="grid">
+      ${kp(1,"Completed appointments – all")}
+      ${kp(2,"New patient appointments")}
+      ${kp(3,"New: seen within 20 days")}
+      ${kp(5,"New: seen within 28 days")}
+      ${kp(7,"New: avg wait (days)")}
+      ${kp(8,"Established appointments")}
+      ${kp(9,"Est: seen within 20 days")}
+      ${kp(10,"Est: seen within 28 days")}
+      ${kp(11,"Est: avg wait (days)")}
+    </div>
+    <div class="card"><table><thead><tr><th>Measure</th><th>Value</th></tr></thead><tbody>
+    ${cols.slice(1).map((c,i)=>`<tr><td>${esc(c)}</td><td>${fmt(r[i+1],defs[i+1])}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  };
+  $("#access").innerHTML=DATA.access.blocks.map(block).join("");
+})();
+
+/* ---- Compass ---- */
+(function(){
+  const C=DATA.compass; let lastCat="";
+  const rows=C.rows.map(r=>{
+    const catCell=r.cat?`<tr><td class="cat" colspan="5">${esc(r.cat)}</td></tr>`:"";
+    let d="",cls="flat";
+    if(r.v[0]!=null&&r.v[1]!=null){const diff=r.v[1]-r.v[0];
+      if(Math.abs(diff)<1e-9){d="–"}else{cls=diff>0?"up":"down";
+        d=(diff>0?"▲ ":"▼ ")+(r.t==="pct"?(Math.abs(diff)*100).toFixed(1)+" pts":num(Math.abs(diff),r.t==="d2"?2:r.t==="d1"?1:0));}}
+    return catCell+`<tr><td>${esc(r.m)}</td><td>${fmt(r.v[0],r.t)}</td><td>${fmt(r.v[1],r.t)}</td><td class="${cls}">${d}</td></tr>`;
+  }).join("");
+  $("#compass").innerHTML=`<h2>PACT Compass – Division Performance Summary</h2><p class="note">${C.months.join(" → ")} · arrows show change only, not good/bad.</p>
+  <div class="grid">${C.highlights.map(h=>`<div class="kpi"><div class="l">${esc(h.m)}</div><div class="v">${fmt(h.v[1],h.t)}</div><div class="s">${C.months[0]}: ${fmt(h.v[0],h.t)}</div></div>`).join("")}</div>
+  <div class="card"><table><thead><tr><th>Metric</th><th>${C.months[0]}</th><th>${C.months[1]}</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+})();
+
+/* ---- SHEP ---- */
+(function(){
+  const S=DATA.shep;
+  $("#shep").innerHTML=`<h2>SHEP – Patient Experience</h2><p class="note">Survey period ${esc(S.period)} · scores 0–100</p>
+  <div class="card"><div class="key">Bar = Potsdam score · <span style="background:#fdb81e;padding:0 5px">&nbsp;</span> marker = All Facility District</div>
+  ${S.rows.map(r=>{const diff=(r.local!=null&&r.dist!=null)?r.local-r.dist:null;
+    return `<div class="bar"><div>${esc(r.domain)}</div><div class="track"><div class="fill" style="width:${r.local??0}%"></div>${r.dist!=null?`<div class="mark" style="left:${r.dist}%"></div>`:""}</div>
+    <div><b>${r.local!=null?r.local.toFixed(1):"n/a"}</b>${diff!=null?`<br><small class="${diff>=0?"up":"down"}">${diff>=0?"+":""}${diff.toFixed(1)}</small>`:""}</div></div>`}).join("")}</div>
+  <div class="card"><table><thead><tr><th>Domain</th><th>Potsdam</th><th>All Facility District</th><th>Difference</th></tr></thead><tbody>
+  ${S.rows.map(r=>{const diff=(r.local!=null&&r.dist!=null)?r.local-r.dist:null;
+   return `<tr><td>${esc(r.domain)}</td><td class="${diff==null?"":diff>=0?"g":"r"}">${r.local!=null?r.local.toFixed(1):"n/a"}</td><td>${r.dist!=null?r.dist.toFixed(1):"–"}</td><td>${diff!=null?(diff>=0?"+":"")+diff.toFixed(1):"–"}</td></tr>`}).join("")}
+  </tbody></table></div>`;
+})();
+
+/* ---- eQM ---- */
+(function(){
+  const E=DATA.eqm;
+  const grade=(v,wny,nat,low)=>{ if(v==null)return"";
+    const hi=Math.max(wny,nat),lo=Math.min(wny,nat);
+    if(low){return v<lo?"g":v>hi?"r":"y"} return v>hi?"g":v<lo?"r":"y"};
+  const body=r=>`<tr class="${r.ref?"ref":""}"><td>${esc(r.name)}</td>${r.v.map((v,i)=>`<td class="${r.ref?"":grade(v,E.wny[i],E.nat[i],E.lower[i])}">${pct(v)}</td>`).join("")}</tr>`;
+  $("#eqm").innerHTML=`<h2>eQM – Clinical Quality</h2><p class="note">${esc(E.week)} · ${E.lower.some(x=>x)?"Measures marked ↓ are better when lower.":""}</p>
+  <div class="legend"><span class="g">Above WNY &amp; National</span><span class="y">Between WNY &amp; National</span><span class="r">Below WNY &amp; National</span></div>
+  <div class="card"><table><thead><tr><th>Team</th>${E.measures.map((m,i)=>`<th>${esc(m)}${E.lower[i]?" ↓":""}</th>`).join("")}</tr></thead><tbody>
+  ${E.reference.map(body).join("")}${E.teams.map(body).join("")}</tbody></table></div>
+  <p class="note">${E.notes.map(esc).join("<br>")}</p>`;
+})();
+
+/* ---- Projects / Recognition (from workbook) ---- */
+(function(){
+  const P=DATA.projects, R=DATA.recognition;
+  $("#projects").innerHTML=`<h2>${esc(P.title)}</h2><p class="note">&nbsp;</p>
+  ${P.items.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${P.items.map(i=>`<div class="kpi"><div class="v" style="font-size:20px">${esc(i.name)}</div>${i.lines.map(l=>`<div class="s" style="font-size:14px;margin-top:6px">${esc(l)}</div>`).join("")}</div>`).join("")}</div>`:`<div class="card flat">No projects listed yet.</div>`}`;
+  $("#recognition").innerHTML=`<h2>${esc(R.title)}</h2><p class="note">&nbsp;</p>
+  ${R.messages.map(m=>`<div class="card" style="font-size:22px;color:var(--navy);text-align:center;padding:40px">${esc(m)}</div>`).join("")}`;
+})();
+
+show(location.hash.slice(1)&&tabs.some(t=>"#"+t[0]===location.hash)?location.hash.slice(1):"access");
+</script>
+</body>
+</html>
